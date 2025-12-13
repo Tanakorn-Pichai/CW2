@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:math' as math;
 
 void main() {
   runApp(const MyApp());
@@ -9,9 +10,9 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return const MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: const MyHomePage(),
+      home: MyHomePage(),
     );
   }
 }
@@ -26,9 +27,16 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   String display = "0";
 
+  double? firstNumber;
+  String? operator;
+  bool shouldClear = false;
+
   void pressNumber(String num) {
     setState(() {
-      if (display == "0") {
+      if (shouldClear) {
+        display = num;
+        shouldClear = false;
+      } else if (display == "0") {
         display = num;
       } else {
         display += num;
@@ -36,9 +44,74 @@ class _MyHomePageState extends State<MyHomePage> {
     });
   }
 
+  void pressOperator(String op) {
+    firstNumber = double.parse(display);
+    operator = op;
+    shouldClear = true;
+  }
+
+  void calculate() {
+    if (firstNumber == null || operator == null) return;
+
+    double secondNumber = double.parse(display);
+    double result = 0;
+
+    switch (operator) {
+      case "+":
+        result = firstNumber! + secondNumber;
+        break;
+      case "-":
+        result = firstNumber! - secondNumber;
+        break;
+      case "*":
+        result = firstNumber! * secondNumber;
+        break;
+      case "/":
+        result = secondNumber == 0 ? 0 : firstNumber! / secondNumber;
+        break;
+      case "^":
+        result = math.pow(firstNumber!, secondNumber).toDouble();
+        break;
+    }
+
+    setState(() {
+      display = result.toString().endsWith(".0")
+          ? result.toInt().toString()
+          : result.toString();
+      firstNumber = null;
+      operator = null;
+    });
+  }
+
+  void percent() {
+    setState(() {
+      display = (double.parse(display) / 100).toString();
+    });
+  }
+
+  void squareRoot() {
+    setState(() {
+      double value = double.parse(display);
+      display = value < 0 ? "0" : math.sqrt(value).toString();
+    });
+  }
+
+  void deleteOne() {
+    setState(() {
+      if (display.length > 1) {
+        display = display.substring(0, display.length - 1);
+      } else {
+        display = "0";
+      }
+    });
+  }
+
   void clearDisplay() {
     setState(() {
       display = "0";
+      firstNumber = null;
+      operator = null;
+      shouldClear = false;
     });
   }
 
@@ -84,6 +157,11 @@ class _MyHomePageState extends State<MyHomePage> {
                 opBtn("/"),
               ],
             ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [opBtn("DEL"), opBtn("%"), opBtn("^"), opBtn("√")],
+            ),
           ],
         ),
       ),
@@ -95,7 +173,38 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   Widget opBtn(String op) {
-    return btn(op, onTap: () {});
+    Color bgColor = const Color(0xFFE0D4FA);
+    Color txtColor = Colors.black;
+
+    if (op == "DEL") {
+      bgColor = const Color.fromARGB(255, 69, 114, 240);
+      txtColor = Colors.white;
+    } else if (op == "C") {
+      bgColor = Colors.deepPurple;
+      txtColor = Colors.white;
+    } else if (["%", "^", "√"].contains(op)) {
+      bgColor = const Color.fromARGB(255, 247, 36, 36);
+      txtColor = Colors.white;
+    }
+
+    return btn(
+      op,
+      color: bgColor,
+      textColor: txtColor,
+      onTap: () {
+        if (op == "=") {
+          calculate();
+        } else if (op == "DEL") {
+          deleteOne();
+        } else if (op == "%") {
+          percent();
+        } else if (op == "√") {
+          squareRoot();
+        } else {
+          pressOperator(op);
+        }
+      },
+    );
   }
 
   Widget btn(
